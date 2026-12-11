@@ -1,0 +1,87 @@
+{
+  "idExamen": "epidemio-01",
+  "titulo": "Evaluación Parcial: Fundamentos de Epidemiología",
+  "materia": "Epidemiología y Salud Pública",
+  "instrucciones": "Responde cada reactivo seleccionando la opción correcta. Recuerda no salir de la pantalla completa durante la evaluación.",
+  "contrasenaExamen": "EPIDEMIO2026",
+  "contrasenaDocente": "DOCENTE2026",
+  "tiempoMinutos": 12,
+  "maxSalidas": 3,
+  "pantallaCompletaObligatoria": true,
+  "mostrarCalificacionAlFinal": true,
+  "webhookUrl": "",
+  "preguntas": [
+    {
+      "id": 1,
+      "tipo": "opcion_multiple",
+      "texto": "¿Cuáles son los tres componentes clásicos de la tríada ecológica?",
+      "opciones": [
+        "Agente, huésped y ambiente",
+        "Vector, reservorio y síntoma",
+        "Bacteria, virus y hongo",
+        "Prevención primaria, secundaria y terciaria"
+      ],
+      "respuestaCorrecta": "Agente, huésped y ambiente"
+    },
+    {
+      "id": 2,
+      "tipo": "opcion_multiple",
+      "texto": "¿Qué indicador epidemiológico mide únicamente los casos NUEVOS de una enfermedad en una población durante un periodo determinado?",
+      "opciones": [
+        "Prevalencia puntual",
+        "Incidencia",
+        "Letalidad",
+        "Mortalidad general"
+      ],
+      "respuestaCorrecta": "Incidencia"
+    },
+    {
+      "id": 3,
+      "tipo": "opcion_multiple",
+      "texto": "La vacunación masiva contra el sarampión es un ejemplo de:",
+      "opciones": [
+        "Prevención primaria",
+        "Prevención secundaria",
+        "Prevención terciaria",
+        "Rehabilitación"
+      ],
+      "respuestaCorrecta": "Prevención primaria"
+    },
+    {
+      "id": 4,
+      "tipo": "opcion_multiple",
+      "texto": "¿Cómo se denomina la presencia habitual y constante de una enfermedad en una región geográfica determinada?",
+      "opciones": [
+        "Pandemia",
+        "Brote",
+        "Endemia",
+        "Epidemia"
+      ],
+      "respuestaCorrecta": "Endemia"
+    },
+    {
+      "id": 5,
+      "tipo": "opcion_multiple",
+      "texto": "El tamizaje oportuno (como una prueba de glucosa en ayunas para detectar diabetes antes de complicaciones) corresponde a:",
+      "opciones": [
+        "Promoción de la salud",
+        "Prevención primaria",
+        "Prevención secundaria",
+        "Prevención terciaria"
+      ],
+      "respuestaCorrecta": "Prevención secundaria"
+    },
+    {
+      "id": 6,
+      "tipo": "opcion_multiple",
+      "texto": "En la cadena epidemiológica, el organismo vivo o materia inanimada donde el agente infeccioso vive y se multiplica habitualmente se llama:",
+      "opciones": [
+        "Puerta de salida",
+        "Reservorio",
+        "Vía de transmisión",
+        "Huésped susceptible"
+      ],
+      "respuestaCorrecta": "Reservorio"
+    }
+  ]
+}

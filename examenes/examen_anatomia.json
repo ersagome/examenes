@@ -1,0 +1,111 @@
+{
+  "idExamen": "anato-01",
+  "titulo": "Evaluación Parcial: Fundamentos de Anatomía Humana",
+  "materia": "Bases Anatómicas y Fisiológicas",
+  "instrucciones": "Lee cuidadosamente cada pregunta antes de responder. El examen cuenta con monitoreo de pantalla completa y detección de cambio de pestaña.",
+  "contrasenaExamen": "ANATO2026",
+  "contrasenaDocente": "DOCENTE2026",
+  "tiempoMinutos": 15,
+  "maxSalidas": 3,
+  "pantallaCompletaObligatoria": true,
+  "mostrarCalificacionAlFinal": true,
+  "webhookUrl": "",
+  "preguntas": [
+    {
+      "id": 1,
+      "tipo": "opcion_multiple",
+      "texto": "¿Qué plano anatómico divide al cuerpo humano en una mitad derecha y una mitad izquierda?",
+      "opciones": [
+        "Plano coronal (frontal)",
+        "Plano sagital",
+        "Plano transversal (axial)",
+        "Plano oblicuo"
+      ],
+      "respuestaCorrecta": "Plano sagital"
+    },
+    {
+      "id": 2,
+      "tipo": "opcion_multiple",
+      "texto": "¿Cuál es la válvula cardíaca que separa la aurícula izquierda del ventrículo izquierdo?",
+      "opciones": [
+        "Válvula tricúspide",
+        "Válvula pulmonar",
+        "Válvula mitral (bicúspide)",
+        "Válvula aórtica"
+      ],
+      "respuestaCorrecta": "Válvula mitral (bicúspide)"
+    },
+    {
+      "id": 3,
+      "tipo": "opcion_multiple",
+      "texto": "¿Cuál es el hueso más largo y resistente del esqueleto humano?",
+      "opciones": [
+        "Húmero",
+        "Tibia",
+        "Fémur",
+        "Peroné"
+      ],
+      "respuestaCorrecta": "Fémur"
+    },
+    {
+      "id": 4,
+      "tipo": "opcion_multiple",
+      "texto": "¿En qué estructura del sistema respiratorio ocurre principalmente el intercambio gaseoso (hematosis)?",
+      "opciones": [
+        "Tráquea",
+        "Bronquios principales",
+        "Alvéolos pulmonares",
+        "Laringe"
+      ],
+      "respuestaCorrecta": "Alvéolos pulmonares"
+    },
+    {
+      "id": 5,
+      "tipo": "opcion_multiple",
+      "texto": "¿Qué lóbulo cerebral se encarga principalmente del procesamiento de la información visual?",
+      "opciones": [
+        "Lóbulo frontal",
+        "Lóbulo parietal",
+        "Lóbulo temporal",
+        "Lóbulo occipital"
+      ],
+      "respuestaCorrecta": "Lóbulo occipital"
+    },
+    {
+      "id": 6,
+      "tipo": "opcion_multiple",
+      "texto": "En posición anatómica estándar, ¿qué término indica que una estructura está más cerca del punto de inserción de una extremidad con el tronco?",
+      "opciones": [
+        "Distal",
+        "Proximal",
+        "Lateral",
+        "Superficial"
+      ],
+      "respuestaCorrecta": "Proximal"
+    },
+    {
+      "id": 7,
+      "tipo": "opcion_multiple",
+      "texto": "¿Cuál es la unidad funcional básica del riñón encargada de filtrar la sangre y formar la orina?",
+      "opciones": [
+        "Neurona",
+        "Nefrona",
+        "Hepatocito",
+        "Sarcómero"
+      ],
+      "respuestaCorrecta": "Nefrona"
+    },
+    {
+      "id": 8,
+      "tipo": "opcion_multiple",
+      "texto": "¿Qué músculo principal separa la cavidad torácica de la cavidad abdominal y es fundamental para la inspiración?",
+      "opciones": [
+        "Recto abdominal",
+        "Pectoral mayor",
+        "Diafragma",
+        "Trapecio"
+      ],
+      "respuestaCorrecta": "Diafragma"
+    }
+  ]
+}

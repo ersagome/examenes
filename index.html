@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EvaluaPro • Hub de Exámenes Seguros</title>
+  <!-- SheetJS para exportar directamente a Excel (.xlsx). Si no hay internet, usa respaldo CSV compatible con Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: #2a3958;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .no-select {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      user-select: none;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      margin-bottom: 10px;
+    }
+
+    .badge.danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .badge.success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .badge.muted {
+      background: rgba(148, 163, 184, 0.12);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    /* Hub Search & Grid */
+    .hub-controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 22px 0 20px;
+    }
+
+    .hub-controls input[type="search"],
+    .hub-controls select {
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .hub-controls input[type="search"] {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .hub-controls select {
+      min-width: 190px;
+      cursor: pointer;
+    }
+
+    .hub-controls input:focus,
+    .hub-controls select:focus {
+      border-color: var(--primary);
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .exam-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .exam-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .exam-card.inactive {
+      opacity: 0.6;
+    }
+
+    .exam-card.inactive:hover {
+      transform: none;
+      border-color: var(--border);
+      box-shadow: none;
+    }
+
+    .exam-card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .exam-card-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .exam-card-meta {
+      display: flex;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(42, 57, 88, 0.7);
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(19, 28, 49, 0.6);
+      margin-top: 18px;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .drop-zone-icon {
+      font-size: 2.3rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #253454;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #042f2e;
+    }
+
+    .btn-success:hover {
+      background: #059669;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 0.84rem;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .meta-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .meta-box span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-box strong {
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .rules-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      font-size: 0.9rem;
+      color: #fde68a;
+    }
+
+    .rules-box ul {
+      margin-left: 18px;
+      margin-top: 6px;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+
+    .info-banner {
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 8px;
+      padding: 12px 15px;
+      font-size: 0.88rem;
+      color: #c7d2fe;
+      margin-bottom: 18px;
+    }
+
+    /* Exam Sticky Header */
+    .exam-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .exam-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .stat-pill.timer-low {
+      border-color: var(--danger);
+      color: #fca5a5;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    /* Questions */
+    .question-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .question-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-label:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .option-label input[type="radio"] {
+      accent-color: var(--primary);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    /* Custom Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 460px;
+      width: 100%;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box.danger-border {
+      border-color: var(--danger);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    /* Top Bar & Teacher Table */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      color: #a5b4fc;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.45);
+    }
+
+    .flex-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DEL EXAMEN (solo visible durante el examen) -->
+  <header id="exam-header" class="exam-header hidden no-select">
+    <div>
+      <strong id="header-exam-title">Examen</strong>
+      <div style="font-size: 0.82rem; color: var(--text-muted);" id="header-student-name"></div>
+    </div>
+    <div class="exam-stats">
+      <div class="stat-pill" id="stat-timer">⏱️ 00:00</div>
+      <div class="stat-pill" id="stat-exits">🛡️ Salidas: 0 / 3</div>
+      <button class="btn btn-secondary btn-sm" id="btn-fullscreen-fix" type="button">⛶ Pantalla completa</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- BARRA DE UTILIDADES (fuera del examen) -->
+    <div id="utility-bar" class="top-bar">
+      <div class="brand" id="btn-brand-home" title="Volver al Hub">🎓 EvaluaPro • Hub</div>
+      <div class="flex-row">
+        <button id="btn-go-hub" class="btn btn-secondary btn-sm hidden" type="button">🏠 Ver todos los exámenes</button>
+        <button id="btn-go-upload" class="btn btn-secondary btn-sm" type="button">📂 Cargar .json local</button>
+        <button id="btn-open-teacher" class="btn btn-secondary btn-sm hidden" type="button">📊 Panel Docente / Excel</button>
+      </div>
+    </div>
+
+    <!-- VISTA 0: HUB / VISUALIZADOR DE EXÁMENES -->
+    <section id="view-hub" class="hidden">
+      <div class="card" style="margin-bottom: 20px;">
+        <span class="badge">Portal de Exámenes</span>
+        <h1 id="hub-title">Portal de Evaluaciones</h1>
+        <p id="hub-subtitle">Selecciona el examen que te corresponde e ingresa tu nombre y la contraseña proporcionada por tu docente.</p>
+
+        <div class="hub-controls">
+          <input type="search" id="hub-search" placeholder="Buscar examen por título o tema..." autocomplete="off" />
+          <select id="hub-filter-materia">
+            <option value="">Todas las materias</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="hub-error" class="error-msg hidden" style="margin-bottom: 16px;"></div>
+      <div id="hub-grid" class="hub-grid"></div>
+    </section>
+
+    <!-- VISTA 1: CARGAR ARCHIVO LOCAL (DRAG & DROP) -->
+    <section id="view-upload" class="card hidden">
+      <span class="badge">Modo Local / Pruebas</span>
+      <h1>Cargar archivo de examen (.json)</h1>
+      <p>Arrastra y suelta cualquier archivo <strong>.json</strong> de examen aquí para probarlo directamente en tu computadora.</p>
+
+      <div id="local-protocol-note" class="info-banner hidden mt-16">
+        Estás abriendo <code>index.html</code> directamente desde tu disco (<code>file://</code>). Por seguridad del navegador, el Hub automático (<code>lista_examenes.json</code>) funciona al subir la carpeta a <strong>GitHub Pages / Netlify</strong> o usando un servidor local. Mientras tanto, puedes arrastrar cualquier examen <code>.json</code> aquí abajo.
+      </div>
+
+      <div id="drop-zone" class="drop-zone">
+        <span class="drop-zone-icon">📄</span>
+        <strong>Arrastra tu archivo de examen (.json) aquí</strong>
+        <p style="margin-top: 6px; font-size: 0.9rem;">o haz clic para seleccionarlo desde tu equipo</p>
+        <input type="file" id="file-input" accept=".json,application/json" class="hidden" />
+      </div>
+      <div id="upload-error" class="error-msg hidden"></div>
+    </section>
+
+    <!-- VISTA 2: ACCESO DEL ALUMNO (NOMBRE + CONTRASEÑA DEL EXAMEN) -->
+    <section id="view-login" class="card hidden">
+      <span class="badge" id="login-materia">Materia</span>
+      <h1 id="login-titulo">Título del Examen</h1>
+      <p id="login-instrucciones"></p>
+
+      <div class="meta-grid">
+        <div class="meta-box">
+          <span>Preguntas</span>
+          <strong id="meta-preguntas">0</strong>
+        </div>
+        <div class="meta-box">
+          <span>Tiempo límite</span>
+          <strong id="meta-tiempo">0 min</strong>
+        </div>
+        <div class="meta-box">
+          <span>Máximo de salidas</span>
+          <strong id="meta-salidas">3</strong>
+        </div>
+        <div class="meta-box">
+          <span>Guardado</span>
+          <strong id="meta-sync">Excel local</strong>
+        </div>
+      </div>
+
+      <div class="rules-box">
+        <strong>Reglas de supervisión automática:</strong>
+        <ul>
+          <li>El examen se abrirá en <strong>pantalla completa</strong>.</li>
+          <li>Cambiar de pestaña, minimizar, usar <code>Alt+Tab</code> o salir de pantalla completa contará como una salida registrada con hora exacta.</li>
+          <li>Al alcanzar el máximo de salidas permitidas, el examen se <strong>bloqueará y enviará automáticamente</strong>.</li>
+          <li>Copiar, pegar y el clic derecho están deshabilitados durante la prueba.</li>
+        </ul>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="student-name">Nombre completo del alumno</label>
+          <input type="text" id="student-name" placeholder="Ej. Ana María López Hernández" required autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="exam-password">Contraseña del examen</label>
+          <input type="password" id="exam-password" placeholder="Ingresa la clave proporcionada por tu docente" required autocomplete="off" />
+        </div>
+        <div id="login-error" class="error-msg hidden"></div>
+        <button type="submit" class="btn btn-block mt-16">Iniciar examen en pantalla completa</button>
+      </form>
+    </section>
+
+    <!-- VISTA 3: EXAMEN ACTIVO -->
+    <section id="view-exam" class="hidden no-select">
+      <form id="exam-form">
+        <div id="questions-container"></div>
+        <div class="card mt-24" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <p id="progress-text">Responde todas las preguntas antes de enviar.</p>
+          <button type="submit" class="btn btn-success">Finalizar y enviar examen</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VISTA 4: RESULTADO FINAL -->
+    <section id="view-result" class="card hidden">
+      <span class="badge success" id="result-badge">Examen enviado</span>
+      <h1 id="result-title">¡Resultados registrados!</h1>
+      <p id="result-subtitle"></p>
+
+      <div class="meta-grid mt-24">
+        <div class="meta-box">
+          <span>Alumno</span>
+          <strong id="res-name">-</strong>
+        </div>
+        <div class="meta-box" id="res-score-box">
+          <span>Calificación</span>
+          <strong id="res-score">-</strong>
+        </div>
+        <div class="meta-box">
+          <span>Salidas detectadas</span>
+          <strong id="res-exits">0</strong>
+        </div>
+        <div class="meta-box">
+          <span>Sincronización</span>
+          <strong id="res-sync-status">Guardado</strong>
+        </div>
+      </div>
+
+      <div id="res-log-container" class="hidden mt-16">
+        <label>Registro de incidentes detectados:</label>
+        <div id="res-log-list" style="background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.85rem; color: #fca5a5;"></div>
+      </div>
+
+      <div class="flex-row mt-24">
+        <button id="btn-download-single-excel" class="btn btn-secondary" type="button">📥 Descargar mi comprobante (.xlsx)</button>
+        <button id="btn-new-student" class="btn" type="button">Nuevo alumno</button>
+        <button id="btn-result-to-hub" class="btn btn-secondary hidden" type="button">🏠 Volver al Hub</button>
+      </div>
+    </section>
+
+    <!-- VISTA 5: PANEL DOCENTE (EXPORTAR EXCEL CONSOLIDADO) -->
+    <section id="view-teacher" class="card hidden">
+      <div class="top-bar" style="margin-bottom: 12px;">
+        <div>
+          <span class="badge">Panel Docente</span>
+          <h1 style="margin-bottom: 0;" id="teacher-exam-name">Resultados acumulados</h1>
+        </div>
+        <button id="btn-close-teacher" class="btn btn-secondary btn-sm" type="button">← Volver</button>
+      </div>
+      <p>Formato de filas: <strong>Nombre, Pregunta 1, Pregunta 2, ...</strong> seguido de calificación, salidas y fecha. Si configuraste <code>webhookUrl</code>, los resultados también se guardan automáticamente en Google Sheets en una pestaña separada para este examen.</p>
+
+      <div class="flex-row mt-16">
+        <button id="btn-export-all-xlsx" class="btn btn-success" type="button">📊 Descargar Excel (.xlsx)</button>
+        <button id="btn-export-all-csv" class="btn btn-secondary" type="button">📄 Descargar CSV</button>
+        <button id="btn-clear-results" class="btn btn-danger btn-sm" type="button" style="margin-left: auto;">🗑️ Borrar registros locales</button>
+      </div>
+
+      <div class="table-wrap" id="teacher-table-wrap"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL PERSONALIZADO (ADVERTENCIAS, CONFIRMACIÓN Y ACCESO DOCENTE) -->
+  <div id="custom-modal" class="modal-overlay hidden">
+    <div id="modal-box" class="modal-box">
+      <h2 id="modal-title">Aviso</h2>
+      <p id="modal-message" style="color: #cbd5e1; margin-top: 6px;"></p>
+      <div id="modal-input-wrap" class="form-group mt-16 hidden">
+        <input type="password" id="modal-password-input" placeholder="Contraseña docente" autocomplete="off" />
+        <div id="modal-input-error" class="error-msg hidden"></div>
+      </div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    const state = {
+      hubLoaded: false,
+      hubList: [],
+      exam: null,
+      studentName: "",
+      active: false,
+      exits: 0,
+      lastExitTime: 0,
+      exitLogs: [],
+      timerInterval: null,
+      secondsLeft: 0,
+      lastResultRow: null,
+      lastHeaders: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // UTILIDADES DE VISTAS Y MODAL PROPIO (SIN alert())
+    // =========================================================================
+    function showView(viewId) {
+      ["view-hub", "view-upload", "view-login", "view-exam", "view-result", "view-teacher"].forEach(id => {
+        $(id).classList.toggle("hidden", id !== viewId);
+      });
+      const inExam = viewId === "view-exam";
+      $("exam-header").classList.toggle("hidden", !inExam);
+      $("utility-bar").classList.toggle("hidden", inExam);
+
+      $("btn-go-hub").classList.toggle("hidden", !state.hubLoaded || viewId === "view-hub");
+      $("btn-open-teacher").classList.toggle("hidden", !state.exam || viewId === "view-hub" || viewId === "view-upload");
+      $("btn-result-to-hub").classList.toggle("hidden", !state.hubLoaded);
+    }
+
+    function openModal({ title, message, danger = false, buttons = [], showPasswordInput = false }) {
+      $("modal-title").textContent = title;
+      $("modal-message").textContent = message;
+      $("modal-box").classList.toggle("danger-border", danger);
+
+      const inputWrap = $("modal-input-wrap");
+      const inputEl = $("modal-password-input");
+      const inputErr = $("modal-input-error");
+      inputWrap.classList.toggle("hidden", !showPasswordInput);
+      inputErr.classList.add("hidden");
+      inputEl.value = "";
+
+      const actionsEl = $("modal-actions");
+      actionsEl.innerHTML = "";
+      buttons.forEach(btnCfg => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `btn ${btnCfg.className || ""}`;
+        b.textContent = btnCfg.text;
+        b.onclick = () => btnCfg.onClick(inputEl.value);
+        actionsEl.appendChild(b);
+      });
+
+      $("custom-modal").classList.remove("hidden");
+      if (showPasswordInput) setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function closeModal() {
+      $("custom-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN: HUB AUTOMÁTICO (lista_examenes.json) O ?examen= O LOCAL
+    // =========================================================================
+    async function initApp() {
+      // Si se abre en file://, fetch falla por CORS -> mostrar Drag & Drop con aviso útil
+      if (window.location.protocol === "file:") {
+        $("local-protocol-note").classList.remove("hidden");
+        showView("view-upload");
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const directExam = params.get("examen");
+
+      // Intentar cargar lista_examenes.json siempre para tener disponible el Hub
+      try {
+        const resp = await fetch("lista_examenes.json", { cache: "no-store" });
+        if (resp.ok) {
+          const hubData = await resp.json();
+          if (hubData && Array.isArray(hubData.examenes)) {
+            state.hubLoaded = true;
+            state.hubList = hubData.examenes;
+            if (hubData.nombreInstitucion) $("hub-title").textContent = hubData.nombreInstitucion;
+            if (hubData.subtitulo) $("hub-subtitle").textContent = hubData.subtitulo;
+            populateMateriaFilter();
+            renderHubCards();
+          }
+        }
+      } catch (_) {}
+
+      // Si viene parámetro ?examen=..., abrir ese examen directamente
+      if (directExam) {
+        await fetchAndLoadExam(directExam);
+        return;
+      }
+
+      // Si existe el Hub, mostrarlo como pantalla principal
+      if (state.hubLoaded) {
+        showView("view-hub");
+        return;
+      }
+
+      // Respaldo: buscar examen.json único
+      for (const fallback of ["examen.json", "examenes/examen_anatomia.json"]) {
+        try {
+          const r = await fetch(fallback, { cache: "no-store" });
+          if (r.ok) {
+            loadExamObject(await r.json());
+            return;
+          }
+        } catch (_) {}
+      }
+
+      showView("view-upload");
+    }
+
+    function populateMateriaFilter() {
+      const sel = $("hub-filter-materia");
+      const materias = [...new Set(state.hubList.map(e => e.materia).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="">Todas las materias</option>`;
+      materias.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderHubCards() {
+      const grid = $("hub-grid");
+      const query = $("hub-search").value.trim().toLowerCase();
+      const materia = $("hub-filter-materia").value;
+
+      const filtered = state.hubList.filter(item => {
+        const matchesMateria = !materia || item.materia === materia;
+        const text = `${item.titulo || ""} ${item.materia || ""} ${item.descripcion || ""}`.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        return matchesMateria && matchesQuery;
+      });
+
+      grid.innerHTML = "";
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align: center;"><p>No se encontraron exámenes con ese filtro.</p></div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isActive = item.activo !== false;
+        const card = document.createElement("div");
+        card.className = `exam-card ${isActive ? "" : "inactive"}`;
+
+        card.innerHTML = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span class="badge" style="margin-bottom:0;">${item.materia || "Evaluación"}</span>
+              <span class="badge ${isActive ? "success" : "muted"}" style="margin-bottom:0;">${isActive ? "Disponible" : "Cerrado"}</span>
+            </div>
+            <div class="exam-card-title">${item.titulo || "Examen"}</div>
+            <div class="exam-card-desc">${item.descripcion || ""}</div>
+          </div>
+          <div>
+            <div class="exam-card-meta">
+              ${item.preguntas ? `<span>📝 ${item.preguntas} preguntas</span>` : ""}
+              ${item.tiempoMinutos ? `<span>⏱️ ${item.tiempoMinutos} min</span>` : ""}
+              <span>🔒 Con clave</span>
+            </div>
+            <button type="button" class="btn btn-block ${isActive ? "" : "btn-secondary"}" ${isActive ? "" : "disabled"}>
+              ${isActive ? "Entrar al examen →" : "No disponible"}
+            </button>
+          </div>
+        `;
+
+        if (isActive) {
+          card.querySelector("button").addEventListener("click", () => fetchAndLoadExam(item.archivo));
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    $("hub-search").addEventListener("input", renderHubCards);
+    $("hub-filter-materia").addEventListener("change", renderHubCards);
+
+    async function fetchAndLoadExam(filePath) {
+      const errEl = $("hub-error");
+      errEl.classList.add("hidden");
+      try {
+        const resp = await fetch(filePath, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`No se pudo cargar el archivo "${filePath}" (HTTP ${resp.status}).`);
+        const data = await resp.json();
+        loadExamObject(data);
+      } catch (err) {
+        errEl.textContent = "Error al abrir el examen: " + err.message;
+        errEl.classList.remove("hidden");
+        if (state.hubLoaded) showView("view-hub");
+        else showView("view-upload");
+      }
+    }
+
+    // Navegación barra superior
+    $("btn-go-hub").addEventListener("click", () => showView("view-hub"));
+    $("btn-result-to-hub").addEventListener("click", () => showView("view-hub"));
+    $("btn-brand-home").addEventListener("click", () => {
+      if (state.active) return;
+      if (state.hubLoaded) showView("view-hub");
+      else showView("view-upload");
+    });
+    $("btn-go-upload").addEventListener("click", () => {
+      fileInput.value = "";
+      showView("view-upload");
+    });
+
+    // =========================================================================
+    // VALIDACIÓN Y CARGA DE EXAMEN (JSON) + DRAG & DROP
+    // =========================================================================
+    function validateExamJson(data) {
+      if (!data || typeof data !== "object") throw new Error("El archivo no es un JSON válido.");
+      if (!data.titulo || !data.contrasenaExamen) throw new Error("Faltan campos obligatorios ('titulo' o 'contrasenaExamen').");
+      if (!Array.isArray(data.preguntas) || data.preguntas.length === 0) throw new Error("El examen no contiene preguntas.");
+      return true;
+    }
+
+    function loadExamObject(data) {
+      validateExamJson(data);
+      state.exam = data;
+
+      $("login-materia").textContent = data.materia || "Evaluación";
+      $("login-titulo").textContent = data.titulo;
+      $("login-instrucciones").textContent = data.instrucciones || "";
+      $("meta-preguntas").textContent = data.preguntas.length;
+      $("meta-tiempo").textContent = `${data.tiempoMinutos || 20} min`;
+      $("meta-salidas").textContent = data.maxSalidas ?? 3;
+      $("meta-sync").textContent = data.webhookUrl ? "Nube (Sheets) + Excel" : "Excel local";
+
+      $("login-error").classList.add("hidden");
+      $("student-name").value = "";
+      $("exam-password").value = "";
+
+      showView("view-login");
+    }
+
+    function handleFile(file) {
+      const errEl = $("upload-error");
+      errEl.classList.add("hidden");
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          loadExamObject(parsed);
+        } catch (err) {
+          errEl.textContent = "Error al leer el archivo: " + err.message;
+          errEl.classList.remove("hidden");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    const dropZone = $("drop-zone");
+    const fileInput = $("file-input");
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // =========================================================================
+    // INICIO DE EXAMEN Y PANTALLA COMPLETA
+    // =========================================================================
+    async function enterFullscreen() {
+      const el = document.documentElement;
+      try {
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          await el.requestFullscreen();
+        }
+      } catch (_) {}
+    }
+
+    function exitFullscreenSafe() {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      } catch (_) {}
+    }
+
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("student-name").value.trim();
+      const pass = $("exam-password").value.trim();
+      const errEl = $("login-error");
+      errEl.classList.add("hidden");
+
+      if (name.length < 3) {
+        errEl.textContent = "Ingresa tu nombre completo.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (pass !== String(state.exam.contrasenaExamen)) {
+        errEl.textContent = "Contraseña del examen incorrecta.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      state.studentName = name;
+      state.exits = 0;
+      state.lastExitTime = Date.now();
+      state.exitLogs = [];
+      state.secondsLeft = (state.exam.tiempoMinutos || 20) * 60;
+
+      if (state.exam.pantallaCompletaObligatoria !== false) {
+        await enterFullscreen();
+      }
+
+      renderQuestions();
+      startExamSession();
+    });
+
+    function renderQuestions() {
+      const container = $("questions-container");
+      container.innerHTML = "";
+
+      state.exam.preguntas.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+
+        const title = document.createElement("div");
+        title.className = "question-title";
+        title.textContent = `${idx + 1}. ${q.texto}`;
+        card.appendChild(title);
+
+        if (q.tipo === "abierta") {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.name = `q_${idx}`;
+          inp.placeholder = "Escribe tu respuesta...";
+          inp.autocomplete = "off";
+          card.appendChild(inp);
+        } else {
+          (q.opciones || []).forEach((opt, optIdx) => {
+            const lbl = document.createElement("label");
+            lbl.className = "option-label";
+
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = `q_${idx}`;
+            radio.value = opt;
+            radio.id = `q_${idx}_${optIdx}`;
+
+            const span = document.createElement("span");
+            span.textContent = opt;
+
+            lbl.appendChild(radio);
+            lbl.appendChild(span);
+            card.appendChild(lbl);
+          });
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function startExamSession() {
+      state.active = true;
+      $("header-exam-title").textContent = state.exam.titulo;
+      $("header-student-name").textContent = `Alumno: ${state.studentName}`;
+      updateExitBadge();
+      updateTimerDisplay();
+      showView("view-exam");
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.secondsLeft--;
+        updateTimerDisplay();
+        if (state.secondsLeft <= 0) {
+          finishExam("Tiempo agotado");
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.floor(Math.max(0, state.secondsLeft) / 60);
+      const s = Math.max(0, state.secondsLeft) % 60;
+      const el = $("stat-timer");
+      el.textContent = `⏱️ ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      el.classList.toggle("timer-low", state.secondsLeft <= 120);
+    }
+
+    function updateExitBadge() {
+      const max = state.exam.maxSalidas ?? 3;
+      const el = $("stat-exits");
+      el.textContent = `🛡️ Salidas: ${state.exits} / ${max}`;
+      el.style.borderColor = state.exits > 0 ? "var(--warning)" : "var(--border)";
+      el.style.color = state.exits > 0 ? "#fcd34d" : "var(--text)";
+    }
+
+    $("btn-fullscreen-fix").addEventListener("click", enterFullscreen);
+
+    // =========================================================================
+    // MOTOR ANTI-TRAMPA (visibilitychange + blur + fullscreenchange + cooldown)
+    // =========================================================================
+    function registerExit(reason) {
+      if (!state.active) return;
+
+      const now = Date.now();
+      if (now - state.lastExitTime < 1200) return;
+      state.lastExitTime = now;
+
+      state.exits++;
+      const timeStr = new Date().toLocaleTimeString("es-MX", { hour12: false });
+      state.exitLogs.push(`${timeStr} - ${reason}`);
+      updateExitBadge();
+
+      const max = state.exam.maxSalidas ?? 3;
+      if (state.exits >= max) {
+        finishExam(`Bloqueado (${max} salidas)`);
+      } else {
+        openModal({
+          title: `Advertencia de seguridad (${state.exits}/${max})`,
+          message: `Se detectó una salida del examen: "${reason}". Si acumulas ${max} salidas, el examen se bloqueará y enviará automáticamente.`,
+          danger: true,
+          buttons: [
+            {
+              text: "Entendido, volver al examen",
+              className: "btn-danger",
+              onClick: async () => {
+                closeModal();
+                if (state.exam.pantallaCompletaObligatoria !== false) {
+                  await enterFullscreen();
+                }
+              }
+            }
+          ]
+        });
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.active) {
+        registerExit("Cambio de pestaña o navegador minimizado");
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (state.active) {
+        registerExit("Pérdida de foco de la ventana (otra app o monitor)");
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (state.active && state.exam.pantallaCompletaObligatoria !== false && !document.fullscreenElement) {
+        registerExit("Salida de pantalla completa");
+      }
+    });
+
+    document.addEventListener("contextmenu", (e) => {
+      if (state.active) e.preventDefault();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!state.active) return;
+      const key = e.key.toLowerCase();
+      if (
+        (e.ctrlKey && ["c", "v", "x", "u", "p", "s"].includes(key)) ||
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(key))
+      ) {
+        e.preventDefault();
+      }
+    });
+
+    // =========================================================================
+    // ENVÍO, GUARDADO LOCAL Y SINCRONIZACIÓN A GOOGLE SHEETS
+    // =========================================================================
+    $("exam-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const total = state.exam.preguntas.length;
+      const answered = countAnswered();
+
+      if (answered < total) {
+        openModal({
+          title: "Preguntas sin responder",
+          message: `Has respondido ${answered} de ${total} preguntas. ¿Deseas enviar el examen de todas formas?`,
+          buttons: [
+            { text: "Seguir respondiendo", className: "btn-secondary", onClick: closeModal },
+            {
+              text: "Enviar ahora",
+              className: "btn-success",
+              onClick: () => {
+                closeModal();
+                finishExam("Completado");
+              }
+            }
+          ]
+        });
+      } else {
+        finishExam("Completado");
+      }
+    });
+
+    function countAnswered() {
+      let count = 0;
+      state.exam.preguntas.forEach((q, idx) => {
+        if (q.tipo === "abierta") {
+          const inp = document.querySelector(`input[name="q_${idx}"]`);
+          if (inp && inp.value.trim() !== "") count++;
+        } else {
+          if (document.querySelector(`input[name="q_${idx}"]:checked`)) count++;
+        }
+      });
+      return count;
+    }
+
+    function buildHeaders() {
+      const qHeaders = state.exam.preguntas.map((_, i) => `Pregunta ${i + 1}`);
+      return [
+        "Nombre",
+        ...qHeaders,
+        "Calificación",
+        "Aciertos",
+        "Salidas",
+        "Estado",
+        "Detalle Salidas",
+        "Fecha/Hora"
+      ];
+    }
+
+    async function finishExam(statusText) {
+      if (!state.active) return;
+      state.active = false;
+      clearInterval(state.timerInterval);
+      closeModal();
+      exitFullscreenSafe();
+
+      let correctCount = 0;
+      let gradableCount = 0;
+      const answers = [];
+
+      state.exam.preguntas.forEach((q, idx) => {
+        let ans = "Sin responder";
+        if (q.tipo === "abierta") {
+          const inp = document.querySelector(`input[name="q_${idx}"]`);
+          if (inp && inp.value.trim() !== "") ans = inp.value.trim();
+        } else {
+          const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
+          if (checked) ans = checked.value;
+        }
+        answers.push(ans);
+
+        if (q.respuestaCorrecta !== undefined && q.respuestaCorrecta !== "") {
+          gradableCount++;
+          if (ans.trim().toLowerCase() === String(q.respuestaCorrecta).trim().toLowerCase()) {
+            correctCount++;
+          }
+        }
+      });
+
+      const score100 = gradableCount > 0 ? Math.round((correctCount / gradableCount) * 100) : "N/A";
+      const fecha = new Date().toLocaleString("es-MX");
+      const detalleSalidas = state.exitLogs.length > 0 ? state.exitLogs.join(" | ") : "Ninguna";
+
+      const headers = buildHeaders();
+      const row = [
+        state.studentName,
+        ...answers,
+        score100 === "N/A" ? "N/A" : `${score100}%`,
+        `${correctCount}/${gradableCount}`,
+        state.exits,
+        statusText,
+        detalleSalidas,
+        fecha
+      ];
+
+      state.lastHeaders = headers;
+      state.lastResultRow = row;
+
+      saveResultLocally(headers, row);
+
+      const blocked = statusText.toLowerCase().includes("bloqueado");
+      $("result-badge").textContent = statusText;
+      $("result-badge").className = `badge ${blocked ? "danger" : "success"}`;
+      $("result-title").textContent = blocked ? "Examen bloqueado y enviado" : "¡Examen finalizado!";
+      $("result-subtitle").textContent = blocked
+        ? "Se alcanzó el límite de salidas permitidas. Las respuestas seleccionadas hasta ese momento fueron guardadas."
+        : "Tus respuestas han sido registradas correctamente.";
+
+      $("res-name").textContent = state.studentName;
+      $("res-exits").textContent = state.exits;
+
+      if (state.exam.mostrarCalificacionAlFinal !== false) {
+        $("res-score-box").classList.remove("hidden");
+        $("res-score").textContent = score100 === "N/A" ? "Pendiente" : `${score100}% (${correctCount}/${gradableCount})`;
+      } else {
+        $("res-score-box").classList.add("hidden");
+      }
+
+      if (state.exitLogs.length > 0) {
+        $("res-log-container").classList.remove("hidden");
+        $("res-log-list").innerHTML = state.exitLogs.map(l => `<div>• ${l}</div>`).join("");
+      } else {
+        $("res-log-container").classList.add("hidden");
+      }
+
+      showView("view-result");
+
+      if (state.exam.webhookUrl && state.exam.webhookUrl.trim().startsWith("http")) {
+        $("res-sync-status").textContent = "Enviando a nube...";
+        try {
+          await fetch(state.exam.webhookUrl.trim(), {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              idExamen: state.exam.idExamen || "examen",
+              encabezados: headers,
+              fila: row
+            })
+          });
+          $("res-sync-status").textContent = "✅ Enviado a Google Sheets";
+        } catch (err) {
+          $("res-sync-status").textContent = "⚠️ Solo guardado local (sin red)";
+        }
+      } else {
+        $("res-sync-status").textContent = "✅ Guardado local (Excel)";
+      }
+    }
+
+    function getStorageKey() {
+      return `evaluapro_results_${state.exam.idExamen || state.exam.titulo}`;
+    }
+
+    function saveResultLocally(headers, row) {
+      const key = getStorageKey();
+      const stored = JSON.parse(localStorage.getItem(key) || '{"headers":[],"rows":[]}');
+      stored.headers = headers;
+      stored.rows.push(row);
+      localStorage.setItem(key, JSON.stringify(stored));
+    }
+
+    function getLocalResults() {
+      const key = getStorageKey();
+      return JSON.parse(localStorage.getItem(key) || '{"headers":[],"rows":[]}');
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN A EXCEL (.xlsx) Y CSV
+    // =========================================================================
+    function exportToExcel(headers, rows, filenameBase) {
+      if (typeof XLSX !== "undefined") {
+        const aoa = [headers, ...rows];
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws["!cols"] = headers.map((h, i) => {
+          const maxLen = Math.max(
+            String(h).length,
+            ...rows.map(r => String(r[i] ?? "").length)
+          );
+          return { wch: Math.min(Math.max(maxLen + 3, 12), 45) };
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Resultados");
+        XLSX.writeFile(wb, `${filenameBase}.xlsx`);
+      } else {
+        exportToCSV(headers, rows, filenameBase);
+      }
+    }
+
+    function exportToCSV(headers, rows, filenameBase) {
+      const escapeCell = (val) => {
+        const str = String(val ?? "");
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+      const lines = [headers, ...rows].map(r => r.map(escapeCell).join(","));
+      const csvContent = "\uFEFF" + lines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${filenameBase}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("btn-download-single-excel").addEventListener("click", () => {
+      if (!state.lastHeaders || !state.lastResultRow) return;
+      const safeName = state.studentName.replace(/[^a-z0-9áéíóúñ ]/gi, "").replace(/\s+/g, "_");
+      exportToExcel(state.lastHeaders, [state.lastResultRow], `resultado_${safeName}`);
+    });
+
+    $("btn-new-student").addEventListener("click", () => {
+      $("student-name").value = "";
+      $("exam-password").value = "";
+      $("login-error").classList.add("hidden");
+      showView("view-login");
+    });
+
+    // =========================================================================
+    // PANEL DOCENTE
+    // =========================================================================
+    $("btn-open-teacher").addEventListener("click", () => {
+      const expected = String(state.exam.contrasenaDocente || "DOCENTE2026");
+      openModal({
+        title: "Acceso al Panel Docente",
+        message: "Ingresa la contraseña docente configurada en el archivo del examen.",
+        showPasswordInput: true,
+        buttons: [
+          { text: "Cancelar", className: "btn-secondary", onClick: closeModal },
+          {
+            text: "Entrar",
+            className: "btn",
+            onClick: (val) => {
+              if (val.trim() === expected) {
+                closeModal();
+                renderTeacherPanel();
+                showView("view-teacher");
+              } else {
+                const err = $("modal-input-error");
+                err.textContent = "Contraseña docente incorrecta.";
+                err.classList.remove("hidden");
+              }
+            }
+          }
+        ]
+      });
+    });
+
+    function renderTeacherPanel() {
+      $("teacher-exam-name").textContent = `Resultados: ${state.exam.titulo}`;
+      const data = getLocalResults();
+      const wrap = $("teacher-table-wrap");
+
+      if (!data.rows || data.rows.length === 0) {
+        wrap.innerHTML = `<p style="padding: 20px; text-align: center;">Aún no hay alumnos registrados en este navegador para este examen.</p>`;
+        return;
+      }
+
+      const ths = data.headers.map(h => `<th>${h}</th>`).join("");
+      const trs = data.rows.map(r => `<tr>${r.map(c => `<td>${String(c ?? "")}</td>`).join("")}</tr>`).join("");
+      wrap.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    }
+
+    $("btn-close-teacher").addEventListener("click", () => showView("view-login"));
+
+    $("btn-export-all-xlsx").addEventListener("click", () => {
+      const data = getLocalResults();
+      if (!data.rows.length) return;
+      const safeId = (state.exam.idExamen || "examen").replace(/[^a-z0-9_-]/gi, "_");
+      exportToExcel(data.headers, data.rows, `resultados_${safeId}`);
+    });
+
+    $("btn-export-all-csv").addEventListener("click", () => {
+      const data = getLocalResults();
+      if (!data.rows.length) return;
+      const safeId = (state.exam.idExamen || "examen").replace(/[^a-z0-9_-]/gi, "_");
+      exportToCSV(data.headers, data.rows, `resultados_${safeId}`);
+    });
+
+    $("btn-clear-results").addEventListener("click", () => {
+      openModal({
+        title: "Borrar registros locales",
+        message: "¿Seguro que deseas eliminar los resultados guardados en este navegador para este examen? (No afecta los datos ya enviados a Google Sheets).",
+        danger: true,
+        buttons: [
+          { text: "Cancelar", className: "btn-secondary", onClick: closeModal },
+          {
+            text: "Sí, borrar",
+            className: "btn-danger",
+            onClick: () => {
+              localStorage.removeItem(getStorageKey());
+              closeModal();
+              renderTeacherPanel();
+            }
+          }
+        ]
+      });
+    });
+
+    // Inicializar aplicación
+    initApp();
+  </script>
+</body>
+</html>

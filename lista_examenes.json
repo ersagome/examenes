@@ -1,0 +1,24 @@
+{
+  "nombreInstitucion": "Portal de Evaluaciones",
+  "subtitulo": "Selecciona tu examen e ingresa tu nombre completo y la contraseña proporcionada por tu docente.",
+  "examenes": [
+    {
+      "archivo": "examenes/examen_anatomia.json",
+      "titulo": "Evaluación Parcial: Fundamentos de Anatomía Humana",
+      "materia": "Bases Anatómicas y Fisiológicas",
+      "descripcion": "Planos anatómicos, sistema cardiovascular, óseo, respiratorio, nervioso y renal.",
+      "tiempoMinutos": 15,
+      "preguntas": 8,
+      "activo": true
+    },
+    {
+      "archivo": "examenes/examen_epidemiologia.json",
+      "titulo": "Evaluación Parcial: Fundamentos de Epidemiología",
+      "materia": "Epidemiología y Salud Pública",
+      "descripcion": "Triada ecológica, tasas de incidencia y prevalencia, niveles de prevención y cadena epidemiológica.",
+      "tiempoMinutos": 12,
+      "preguntas": 6,
+      "activo": true
+    }
+  ]
+}
